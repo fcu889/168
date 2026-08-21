@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>日興專業建築物垂直度測量與分析系統 Pro (大字體舒適版)</title>
+  <title>日興專業建築物垂直度測量與分析系統 Pro (自訂簽核版)</title>
   <!-- Chart.js 圖表庫 -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- PapaParse 用於 CSV 解析 -->
@@ -32,7 +32,7 @@
       color: var(--text);
       line-height: 1.5;
       padding: 24px;
-      font-size: 16px; /* 基準字體放大 */
+      font-size: 16px;
     }
 
     .container { max-width: 1750px; margin: 0 auto; }
@@ -80,12 +80,52 @@
       padding: 18px 24px;
       margin-bottom: 20px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
     }
     .field-group { display: flex; flex-direction: column; gap: 6px; }
     .field-group label { font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
     .field-group input { padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-dark); font-size: 0.95rem; }
+
+    /* 簽核欄位自訂設定區 */
+    .sign-config-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 24px;
+      margin-bottom: 20px;
+    }
+    .sign-config-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sign-inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .sign-item-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .sign-item-box input[type="text"] {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1px solid var(--border-dark);
+      border-radius: 4px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
 
     /* 儀表數據卡片 */
     .dashboard {
@@ -120,38 +160,36 @@
     }
     .section-title { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
 
-    /* 核心大表格樣式 */
+    /* 畫面操作表格 */
     .table-wrapper {
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: #fff;
     }
-    table {
+    table.editor-table {
       width: 100%;
       border-collapse: collapse;
       font-size: 0.95rem;
       text-align: center;
       min-width: 1350px;
     }
-    th, td {
+    table.editor-table th, table.editor-table td {
       border: 1px solid var(--border);
-      padding: 10px 8px;
+      padding: 10px 6px;
       vertical-align: middle;
     }
-    th {
+    table.editor-table th {
       background: #f8fafc;
       color: #1e293b;
       font-weight: 700;
-      font-size: 0.95rem;
     }
     
-    /* 群組背景色 */
     .th-h { background: #eff6ff !important; color: #1e40af !important; font-size: 1.05rem; }
     .th-v { background: #fffbeb !important; color: #92400e !important; font-size: 1.05rem; }
     .th-res { background: #f0fdf4 !important; color: #166534 !important; font-size: 1.05rem; }
 
-    /* 輸入框特化樣式 (徹底解決數字遮擋與太小問題) */
+    /* 輸入框樣式 */
     input.tbl-input, select.tbl-input {
       padding: 7px 4px;
       border: 1px solid var(--border-dark);
@@ -161,7 +199,6 @@
       text-align: center;
       background: #ffffff;
       color: #0f172a;
-      transition: all 0.2s ease;
     }
     input.tbl-input:focus, select.tbl-input:focus {
       outline: none;
@@ -169,23 +206,19 @@
       background-color: #f8faff;
       box-shadow: 0 0 0 3px rgba(37,99,235,0.2);
     }
-
-    /* 隱藏原生微調箭頭以釋放完整寬度 */
     input.tbl-input::-webkit-outer-spin-button,
     input.tbl-input::-webkit-inner-spin-button {
       -webkit-appearance: none;
       margin: 0;
     }
-    input.tbl-input[type=number] {
-      -moz-appearance: textfield;
-    }
+    input.tbl-input[type=number] { -moz-appearance: textfield; }
 
     /* 狀態評估標籤 */
     .status-pill {
       display: inline-block;
-      padding: 4px 12px;
+      padding: 4px 10px;
       border-radius: 9999px;
-      font-size: 0.85rem;
+      font-size: 0.825rem;
       font-weight: 700;
     }
     .status-ok { background: #dcfce7; color: #15803d; }
@@ -216,19 +249,118 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* 列印專用排版 */
+    /* 螢幕預覽列印頁面樣式 */
+    .print-page {
+      max-width: 100%;
+      background: white;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .print-header { text-align: center; margin-bottom: 16px; }
+    .print-header h2 { font-size: 1.4rem; margin-bottom: 4px; color: #000; }
+    .print-header h3 { font-size: 1.15rem; color: #333; font-weight: 600; }
+    .print-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #333;
+    }
+    
+    /* 核心列印表格 */
+    .print-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      margin-bottom: 24px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+    .print-table th, .print-table td {
+      border: 1px solid #475569;
+      padding: 8px 4px;
+      vertical-align: middle;
+      word-break: break-all;
+    }
+    .print-table th {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    .print-sign {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 40px;
+    }
+    .sign-box {
+      border-top: 1.5px solid #333;
+      text-align: center;
+      padding-top: 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    /* ========================================================
+       ⭐⭐⭐ 列印專屬 CSS（A4 橫向 + 自適應防破版） ⭐⭐⭐
+       ======================================================== */
+    @page {
+      size: A4 landscape;
+      margin: 10mm 8mm 10mm 8mm;
+    }
+
     @media print {
-      body { background: white; padding: 0; font-size: 10pt; }
-      header, .btn-toolbar, .dashboard, .tab-nav, .project-card, .no-print, #chartSection { display: none !important; }
+      html, body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 9.5pt !important;
+        width: 100% !important;
+      }
+      .container { max-width: 100% !important; margin: 0 !important; }
+      
+      header, .btn-toolbar, .dashboard, .tab-nav, .project-card, .sign-config-card, .no-print, #tab-editor, #chartSection {
+        display: none !important;
+      }
+      
       #tab-print { display: block !important; }
-      .print-page { padding: 10mm; border: none; }
-      .print-header { text-align: center; margin-bottom: 20px; }
-      .print-header h2 { font-size: 18pt; margin-bottom: 6px; }
-      .print-meta { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 10pt; }
-      .print-table { width: 100%; border-collapse: collapse; margin-bottom: 25px; }
-      .print-table th, .print-table td { border: 1px solid #333 !important; padding: 8px 4px; font-size: 9.5pt; }
-      .print-sign { display: flex; justify-content: space-between; margin-top: 35px; }
-      .sign-box { border-top: 1px solid #333; width: 18%; text-align: center; padding-top: 6px; font-size: 10pt; }
+      .section-card {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .print-page { padding: 0 !important; }
+      
+      .print-header h2 { font-size: 16pt !important; margin-bottom: 2pt !important; }
+      .print-header h3 { font-size: 13pt !important; margin-bottom: 6pt !important; }
+      .print-meta { font-size: 9.5pt !important; margin-bottom: 6pt !important; }
+
+      .print-table {
+        width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+        margin-bottom: 15pt !important;
+      }
+      .print-table th, .print-table td {
+        border: 1pt solid #000000 !important;
+        padding: 5pt 2pt !important;
+        font-size: 9pt !important;
+        page-break-inside: avoid;
+      }
+      .print-table th { background: #e5e7eb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      
+      .print-sign {
+        margin-top: 30pt !important;
+        page-break-inside: avoid;
+      }
+      .sign-box {
+        border-top: 1pt solid #000000 !important;
+        font-size: 9.5pt !important;
+        padding-top: 4pt !important;
+      }
     }
   </style>
 </head>
@@ -238,15 +370,15 @@
   <!-- 頂部列 -->
   <header class="no-print">
     <div class="brand">
-      <h1>📐 垂直度測量與傾斜率分析系統</h1>
-      <span class="badge">Pro 2.2</span>
+      <h1>📐 日興垂直度測量與傾斜率分析系統</h1>
+      <span class="badge">自訂簽核版</span>
     </div>
     <div class="btn-toolbar">
       <input type="file" id="fileInput" accept=".csv" style="display:none" onchange="importCSV(event)">
       <button onclick="document.getElementById('fileInput').click()">📂 匯入 CSV</button>
       <button onclick="exportCSV()">📥 匯出成果 CSV</button>
       <button onclick="addRow()">➕ 新增測點</button>
-      <button class="btn-primary" onclick="triggerPrint()">🖨️ 列印成果核驗表</button>
+      <button class="btn-primary" onclick="triggerPrint()">🖨️ 列印成果核驗表 (A4橫向)</button>
     </div>
   </header>
 
@@ -266,11 +398,21 @@
     </div>
     <div class="field-group">
       <label>警戒門檻 (1/N)</label>
-      <input type="number" id="p_warn_thresh" value="300" title="分母小於此值亮黃燈 (如 1/250 < 1/300)" onchange="renderAll()">
+      <input type="number" id="p_warn_thresh" value="300" onchange="renderAll()">
     </div>
     <div class="field-group">
       <label>危險門檻 (1/N)</label>
-      <input type="number" id="p_danger_thresh" value="200" title="分母小於此值亮紅燈" onchange="renderAll()">
+      <input type="number" id="p_danger_thresh" value="200" onchange="renderAll()">
+    </div>
+  </div>
+
+  <!-- 簽核欄位自訂設定區 -->
+  <div class="sign-config-card no-print">
+    <div class="sign-config-title">
+      <span>✍️ 報表簽核欄位設定 (可自由勾選啟用與修改職稱/姓名)</span>
+    </div>
+    <div class="sign-inputs-grid" id="signConfigContainer">
+      <!-- 由 JS 動態生成簽核設定項目 -->
     </div>
   </div>
 
@@ -297,7 +439,7 @@
   <!-- 頁籤導覽 -->
   <div class="tab-nav no-print">
     <button class="tab-link active" onclick="setTab('editor')">📝 觀測數據試算與分析</button>
-    <button class="tab-link" onclick="setTab('print')">📄 標準列印報表預覽</button>
+    <button class="tab-link" onclick="setTab('print')">📄 標準列印報表預覽 (A4橫向)</button>
   </div>
 
   <!-- 頁籤 1: 編輯與視覺化 -->
@@ -305,45 +447,40 @@
     <!-- 大版面表格區 -->
     <div class="section-card">
       <div class="section-head">
-        <div class="section-title">測量觀測簿 (大字體舒適版)</div>
+        <div class="section-title">測量觀測簿 (大字體輸入版)</div>
         <span style="font-size:0.95rem; color:var(--text-muted);">單位：距離(M)、角度(度° 分' 秒")、傾斜(CM)</span>
       </div>
       <div class="table-wrapper">
-        <table>
+        <table class="editor-table">
           <thead>
             <tr>
               <th rowspan="2" style="width: 45px;">#</th>
               <th rowspan="2" style="width: 90px;">測點名稱</th>
-              <th rowspan="2" style="width: 100px;">距離 (M)</th>
-              <th rowspan="2" style="width: 110px; background:#e0e7ff; color:#1e3a8a;">偏向 (輸入)</th>
+              <th rowspan="2" style="width: 95px;">距離 (M)</th>
+              <th rowspan="2" style="width: 105px; background:#e0e7ff; color:#1e3a8a;">偏向</th>
               <th colspan="3" class="th-h">H1 基準水平角</th>
               <th colspan="3" class="th-v">V1 下端天頂距</th>
               <th colspan="3" class="th-h">H2 頂端水平角</th>
               <th colspan="3" class="th-v">V2 頂端天頂距</th>
-              <th class="th-res" style="width: 110px;">傾斜值 (cm)</th>
-              <th class="th-res" style="width: 110px;">高度 (m)</th>
-              <th class="th-res" style="width: 100px;">傾斜率</th>
-              <th class="th-res" style="width: 90px;">評估</th>
-              <th rowspan="2" style="width: 60px;">操作</th>
+              <th class="th-res" style="width: 105px;">傾斜值 (cm)</th>
+              <th class="th-res" style="width: 105px;">高度 (m)</th>
+              <th class="th-res" style="width: 95px;">傾斜率</th>
+              <th class="th-res" style="width: 85px;">評估</th>
+              <th rowspan="2" style="width: 55px;">操作</th>
             </tr>
             <tr>
-              <!-- H1: 度(64px), 分(52px), 秒(52px) -->
-              <th class="th-h" style="width: 68px;">度</th>
-              <th class="th-h" style="width: 56px;">分</th>
-              <th class="th-h" style="width: 56px;">秒</th>
-              <!-- V1 -->
-              <th class="th-v" style="width: 68px;">度</th>
-              <th class="th-v" style="width: 56px;">分</th>
-              <th class="th-v" style="width: 56px;">秒</th>
-              <!-- H2 -->
-              <th class="th-h" style="width: 68px;">度</th>
-              <th class="th-h" style="width: 56px;">分</th>
-              <th class="th-h" style="width: 56px;">秒</th>
-              <!-- V2 -->
-              <th class="th-v" style="width: 68px;">度</th>
-              <th class="th-v" style="width: 56px;">分</th>
-              <th class="th-v" style="width: 56px;">秒</th>
-              <!-- Results -->
+              <th class="th-h" style="width: 64px;">度</th>
+              <th class="th-h" style="width: 52px;">分</th>
+              <th class="th-h" style="width: 52px;">秒</th>
+              <th class="th-v" style="width: 64px;">度</th>
+              <th class="th-v" style="width: 52px;">分</th>
+              <th class="th-v" style="width: 52px;">秒</th>
+              <th class="th-h" style="width: 64px;">度</th>
+              <th class="th-h" style="width: 52px;">分</th>
+              <th class="th-h" style="width: 52px;">秒</th>
+              <th class="th-v" style="width: 64px;">度</th>
+              <th class="th-v" style="width: 52px;">分</th>
+              <th class="th-v" style="width: 52px;">秒</th>
               <th class="th-res">Δ</th>
               <th class="th-res">H</th>
               <th class="th-res">1/N</th>
@@ -360,7 +497,7 @@
       <div class="section-head">
         <div class="section-title">傾斜率趨勢圖 (值越小代表傾斜越嚴重)</div>
       </div>
-      <div style="height: 320px;">
+      <div style="height: 300px;">
         <canvas id="ratioChart"></canvas>
       </div>
     </div>
@@ -378,40 +515,44 @@
         <div><strong>儀器型號：</strong><span id="pr_inst">Leica TS06 Plus</span></div>
         <div><strong>工程標準：</strong>警戒 1/<span id="pr_wth">300</span>，容許 1/<span id="pr_dth">200</span></div>
       </div>
+      
       <table class="print-table">
         <thead>
           <tr>
-            <th>編號</th>
-            <th>測點編號</th>
-            <th>水平距離 (M)</th>
-            <th>偏向</th>
-            <th>基準水平角 (H1)</th>
-            <th>頂端水平角 (H2)</th>
-            <th>水平角差 (ΔH)</th>
-            <th>下端天頂距 (V1)</th>
-            <th>頂端天頂距 (V2)</th>
-            <th>觀測高度 (M)</th>
-            <th>傾斜值 (CM)</th>
-            <th>傾斜率</th>
-            <th>判定結果</th>
+            <th style="width: 4%;">編號</th>
+            <th style="width: 7%;">測點</th>
+            <th style="width: 7%;">距離(M)</th>
+            <th style="width: 6%;">偏向</th>
+            <th style="width: 11%;">基準水平角(H1)</th>
+            <th style="width: 11%;">頂端水平角(H2)</th>
+            <th style="width: 11%;">水平角差(ΔH)</th>
+            <th style="width: 11%;">下端天頂距(V1)</th>
+            <th style="width: 11%;">頂端天頂距(V2)</th>
+            <th style="width: 7%;">高度(M)</th>
+            <th style="width: 7%;">傾斜值(CM)</th>
+            <th style="width: 7%;">傾斜率</th>
           </tr>
         </thead>
         <tbody id="printTableBody"></tbody>
       </table>
 
-      <div class="print-sign">
-        <div class="sign-box">測量觀測員</div>
-        <div class="sign-box">計算整理員</div>
-        <div class="sign-box">工地工程師</div>
-        <div class="sign-box">主任技師</div>
-        <div class="sign-box">監造單位簽章</div>
-      </div>
+      <!-- 動態簽核欄容器 -->
+      <div class="print-sign" id="printSignContainer"></div>
     </div>
   </div>
 </div>
 
 <script>
-  // 核心資料庫 (包含預設 4 組測點)
+  // 簽核欄位清單 (預設五組，可自由修改職稱與啟用狀態)
+  let signFields = [
+    { title: '測量觀測員', enabled: true },
+    { title: '計算整理員', enabled: true },
+    { title: '工地工程師', enabled: true },
+    { title: '主任技師', enabled: true },
+    { title: '監造單位簽章', enabled: true }
+  ];
+
+  // 核心資料庫
   let surveyList = [
     { id: 1, name: 'V1', dist: 6.328, dir: 'L', h1: [250, 22, 53], v1: [89, 40, 35], h2: [250, 16, 53], v2: [45, 50, 34] },
     { id: 2, name: 'V2', dist: 8.577, dir: 'L', h1: [196, 21, 8],  v1: [74, 49, 16], h2: [196, 21, 3],  v2: [61, 7, 41] },
@@ -421,7 +562,7 @@
 
   let chartInstance = null;
 
-  // 輔助函式：角度轉換
+  // 角度轉換
   function dmsToDeg(d, m, s) {
     return (Number(d)||0) + (Number(m)||0)/60 + (Number(s)||0)/3600;
   }
@@ -439,7 +580,7 @@
     return `${arr[0]}° ${String(arr[1]).padStart(2, '0')}' ${String(arr[2]).padStart(2, '0')}"`;
   }
 
-  // 核心工程計算公式
+  // 計算邏輯
   function computeItem(item) {
     const dist = parseFloat(item.dist) || 0;
     if (dist <= 0) return { valid: false };
@@ -449,7 +590,6 @@
     const v1 = dmsToDeg(...item.v1);
     const v2 = dmsToDeg(...item.v2);
 
-    // 水平角差 ΔH
     let rawDiff = (h2 - h1) * 3600;
     let autoDir = '無';
     if (Math.abs(rawDiff) > 0.5) {
@@ -466,15 +606,11 @@
     const deltaDms = secToDms(deltaSec);
     const deltaDeg = deltaSec / 3600;
 
-    // 傾斜值 (cm) = Dist * sin(ΔH) * 100
     const tiltCm = dist * Math.sin(deltaDeg * Math.PI / 180) * 100;
-
-    // 觀測垂直高度 (m) = Dist * (cot(V2) - cot(V1))
     const cotV1 = 1 / Math.tan(v1 * Math.PI / 180);
     const cotV2 = 1 / Math.tan(v2 * Math.PI / 180);
     const heightM = dist * (cotV2 - cotV1);
 
-    // 傾斜率 1/N
     let ratioVal = 0;
     let ratioStr = '0';
     if (tiltCm > 0.001 && heightM > 0) {
@@ -482,7 +618,6 @@
       ratioStr = `1/${ratioVal}`;
     }
 
-    // 門檻判定
     const warnThresh = parseInt(document.getElementById('p_warn_thresh').value) || 300;
     const dangerThresh = parseInt(document.getElementById('p_danger_thresh').value) || 200;
 
@@ -507,7 +642,55 @@
     };
   }
 
-  // 渲染主輸入表格 (放大各輸入欄位)
+  // 渲染簽核設定區
+  function renderSignConfig() {
+    const container = document.getElementById('signConfigContainer');
+    container.innerHTML = '';
+
+    signFields.forEach((f, idx) => {
+      const box = document.createElement('div');
+      box.className = 'sign-item-box';
+      box.innerHTML = `
+        <input type="checkbox" ${f.enabled ? 'checked' : ''} onchange="toggleSign(${idx}, this.checked)" title="勾選以在報表中顯示">
+        <input type="text" value="${f.title}" oninput="updateSignTitle(${idx}, this.value)" placeholder="輸入職稱或姓名">
+      `;
+      container.appendChild(box);
+    });
+
+    renderPrintSign();
+  }
+
+  function toggleSign(idx, checked) {
+    signFields[idx].enabled = checked;
+    renderPrintSign();
+  }
+
+  function updateSignTitle(idx, val) {
+    signFields[idx].title = val;
+    renderPrintSign();
+  }
+
+  // 渲染報表簽核欄 (依據啟用的項目均分寬度)
+  function renderPrintSign() {
+    const container = document.getElementById('printSignContainer');
+    container.innerHTML = '';
+
+    const activeSigns = signFields.filter(f => f.enabled && f.title.trim() !== '');
+    if (activeSigns.length === 0) return;
+
+    // 計算每個欄位寬度
+    const boxWidth = Math.floor(88 / activeSigns.length);
+
+    activeSigns.forEach(f => {
+      const div = document.createElement('div');
+      div.className = 'sign-box';
+      div.style.width = `${boxWidth}%`;
+      div.innerText = f.title;
+      container.appendChild(div);
+    });
+  }
+
+  // 渲染主輸入表格
   function renderTable() {
     const tbody = document.getElementById('tableBody');
     tbody.innerHTML = '';
@@ -517,46 +700,34 @@
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td><strong>${row.id}</strong></td>
-        <td><input class="tbl-input" style="width:80px;" value="${row.name}" onchange="updateRow(${idx}, 'name', this.value)"></td>
-        <td><input class="tbl-input" type="number" step="0.001" style="width:90px;" value="${row.dist}" onchange="updateRow(${idx}, 'dist', this.value)"></td>
-        
-        <!-- 偏向輸入下拉選單 -->
+        <td><input class="tbl-input" style="width:75px;" value="${row.name}" onchange="updateRow(${idx}, 'name', this.value)"></td>
+        <td><input class="tbl-input" type="number" step="0.001" style="width:85px;" value="${row.dist}" onchange="updateRow(${idx}, 'dist', this.value)"></td>
         <td>
-          <select class="tbl-input" style="width:98px; font-weight:700; color:#1e40af;" onchange="updateRow(${idx}, 'dir', this.value)">
+          <select class="tbl-input" style="width:95px; font-weight:700; color:#1e40af;" onchange="updateRow(${idx}, 'dir', this.value)">
             <option value="L" ${row.dir === 'L' ? 'selected' : ''}>偏左 (L)</option>
             <option value="R" ${row.dir === 'R' ? 'selected' : ''}>偏右 (R)</option>
             <option value="AUTO" ${row.dir === 'AUTO' ? 'selected' : ''}>自動判定</option>
             <option value="NONE" ${row.dir === 'NONE' ? 'selected' : ''}>無</option>
           </select>
         </td>
-
-        <!-- H1: 度(64px), 分(52px), 秒(52px) -->
         <td><input class="tbl-input" style="width:64px;" type="number" value="${row.h1[0]}" onchange="updateDms(${idx}, 'h1', 0, this.value)"></td>
         <td><input class="tbl-input" style="width:52px;" type="number" value="${row.h1[1]}" onchange="updateDms(${idx}, 'h1', 1, this.value)"></td>
         <td><input class="tbl-input" style="width:52px;" type="number" value="${row.h1[2]}" onchange="updateDms(${idx}, 'h1', 2, this.value)"></td>
-        
-        <!-- V1 -->
         <td><input class="tbl-input" style="width:64px;" type="number" value="${row.v1[0]}" onchange="updateDms(${idx}, 'v1', 0, this.value)"></td>
         <td><input class="tbl-input" style="width:52px;" type="number" value="${row.v1[1]}" onchange="updateDms(${idx}, 'v1', 1, this.value)"></td>
         <td><input class="tbl-input" style="width:52px;" type="number" value="${row.v1[2]}" onchange="updateDms(${idx}, 'v1', 2, this.value)"></td>
-        
-        <!-- H2 -->
         <td><input class="tbl-input" style="width:64px;" type="number" value="${row.h2[0]}" onchange="updateDms(${idx}, 'h2', 0, this.value)"></td>
         <td><input class="tbl-input" style="width:52px;" type="number" value="${row.h2[1]}" onchange="updateDms(${idx}, 'h2', 1, this.value)"></td>
         <td><input class="tbl-input" style="width:52px;" type="number" value="${row.h2[2]}" onchange="updateDms(${idx}, 'h2', 2, this.value)"></td>
-        
-        <!-- V2 -->
         <td><input class="tbl-input" style="width:64px;" type="number" value="${row.v2[0]}" onchange="updateDms(${idx}, 'v2', 0, this.value)"></td>
         <td><input class="tbl-input" style="width:52px;" type="number" value="${row.v2[1]}" onchange="updateDms(${idx}, 'v2', 1, this.value)"></td>
         <td><input class="tbl-input" style="width:52px;" type="number" value="${row.v2[2]}" onchange="updateDms(${idx}, 'v2', 2, this.value)"></td>
-
-        <!-- 計算成果 -->
         <td style="font-weight:700; font-size:1.05rem; color:var(--accent);">${res.valid ? res.tiltCm : '-'}</td>
         <td style="font-weight:600;">${res.valid ? res.heightM : '-'}</td>
         <td style="font-weight:700; font-size:1.05rem;">${res.valid ? res.ratioStr : '-'}</td>
         <td>${res.valid ? `<span class="status-pill ${res.status.class}">${res.status.text}</span>` : '-'}</td>
         <td>
-          <button style="padding: 4px 10px; color: var(--danger); font-size:0.9rem;" onclick="deleteRow(${idx})">✕</button>
+          <button style="padding: 4px 8px; color: var(--danger);" onclick="deleteRow(${idx})">✕</button>
         </td>
       `;
       tbody.appendChild(tr);
@@ -578,13 +749,12 @@
         <td><strong>${res.valid ? res.dirText : '-'}</strong></td>
         <td>${fmtDMS(row.h1)}</td>
         <td>${fmtDMS(row.h2)}</td>
-        <td>${res.valid ? `${res.deltaDms.d}°${res.deltaDms.m}'${res.deltaDms.s}"` : '-'}</td>
+        <td>${res.valid ? `${res.deltaDms.d}° ${String(res.deltaDms.m).padStart(2,'0')}' ${String(res.deltaDms.s).padStart(2,'0')}"` : '-'}</td>
         <td>${fmtDMS(row.v1)}</td>
         <td>${fmtDMS(row.v2)}</td>
         <td>${res.valid ? res.heightM : '-'}</td>
         <td><strong>${res.valid ? res.tiltCm : '-'}</strong></td>
         <td><strong>${res.valid ? res.ratioStr : '-'}</strong></td>
-        <td>${res.valid ? res.status.text : '-'}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -635,7 +805,6 @@
     document.getElementById('stat_worst_ratio').innerText = worstStr;
     document.getElementById('stat_alert_count').innerText = `${alertCount} 點`;
 
-    // 繪製圖表
     const ctx = document.getElementById('ratioChart').getContext('2d');
     if (chartInstance) chartInstance.destroy();
 
@@ -648,33 +817,28 @@
           data: ratios,
           backgroundColor: colors,
           borderRadius: 6,
-          barThickness: 40
+          barThickness: 36
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false }
-        },
+        plugins: { legend: { display: false } },
         scales: {
-          y: {
-            title: { display: true, text: '分母比值 (1/N)' },
-            beginAtZero: true
-          }
+          y: { title: { display: true, text: '分母比值 (1/N)' }, beginAtZero: true }
         }
       }
     });
   }
 
-  // 統一渲染
+  // 統一更新入口
   function renderAll() {
     renderTable();
     renderPrintTable();
+    renderSignConfig();
     updateStatsAndChart();
   }
 
-  // 資料修改介面
   function updateRow(idx, field, val) {
     surveyList[idx][field] = field === 'dist' ? parseFloat(val) : val;
     renderAll();
@@ -722,7 +886,7 @@
 
   function triggerPrint() {
     setTab('print');
-    setTimeout(() => { window.print(); }, 150);
+    setTimeout(() => { window.print(); }, 200);
   }
 
   // CSV 匯出
@@ -779,7 +943,7 @@
     renderPrintTable();
   }
 
-  // 初始化預設值
+  // 初始化
   document.getElementById('p_date').value = new Date().toISOString().slice(0, 10);
   renderAll();
 </script>
