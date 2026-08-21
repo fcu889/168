@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>專業建築物垂直度測量與分析系統 Pro (大字體舒適版)</title>
+  <!-- Chart.js 圖表庫 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- PapaParse 用於 CSV 解析 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --border-dark: #94a3b8;
+      --text: #0f172a;
+      --text-muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px;
+      font-size: 16px; /* 基準字體放大 */
+    }
+
+    .container { max-width: 1750px; margin: 0 auto; }
+
+    /* 頂部導航列 */
+    header {
+      background: var(--surface);
+      padding: 20px 28px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand h1 { font-size: 1.6rem; color: var(--primary); }
+    .badge { background: #e0f2fe; color: #0369a1; padding: 4px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: 700; }
+
+    .btn-toolbar { display: flex; gap: 12px; flex-wrap: wrap; }
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--border-dark);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    button:hover { background: #f1f5f9; border-color: #64748b; }
+    button.btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+    button.btn-primary:hover { background: var(--accent-hover); }
+
+    /* 專案與工程資訊區 */
+    .project-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 24px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-group label { font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+    .field-group input { padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border-dark); font-size: 0.95rem; }
+
+    /* 儀表數據卡片 */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--surface);
+      padding: 18px 24px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+    }
+    .stat-title { font-size: 0.9rem; font-weight: 600; color: var(--text-muted); }
+    .stat-val { font-size: 1.85rem; font-weight: 700; margin-top: 6px; color: var(--primary); }
+
+    .section-card {
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .section-title { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+
+    /* 核心大表格樣式 */
+    .table-wrapper {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+      text-align: center;
+      min-width: 1350px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 8px;
+      vertical-align: middle;
+    }
+    th {
+      background: #f8fafc;
+      color: #1e293b;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    
+    /* 群組背景色 */
+    .th-h { background: #eff6ff !important; color: #1e40af !important; font-size: 1.05rem; }
+    .th-v { background: #fffbeb !important; color: #92400e !important; font-size: 1.05rem; }
+    .th-res { background: #f0fdf4 !important; color: #166534 !important; font-size: 1.05rem; }
+
+    /* 輸入框特化樣式 (徹底解決數字遮擋與太小問題) */
+    input.tbl-input, select.tbl-input {
+      padding: 7px 4px;
+      border: 1px solid var(--border-dark);
+      border-radius: 6px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-align: center;
+      background: #ffffff;
+      color: #0f172a;
+      transition: all 0.2s ease;
+    }
+    input.tbl-input:focus, select.tbl-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background-color: #f8faff;
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.2);
+    }
+
+    /* 隱藏原生微調箭頭以釋放完整寬度 */
+    input.tbl-input::-webkit-outer-spin-button,
+    input.tbl-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input.tbl-input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    /* 狀態評估標籤 */
+    .status-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .status-ok { background: #dcfce7; color: #15803d; }
+    .status-warn { background: #fef3c7; color: #b45309; }
+    .status-danger { background: #fee2e2; color: #b91c1c; }
+
+    /* 頁籤控制 */
+    .tab-nav {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .tab-link {
+      padding: 10px 22px;
+      border-radius: 8px;
+      background: #e2e8f0;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .tab-link.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* 列印專用排版 */
+    @media print {
+      body { background: white; padding: 0; font-size: 10pt; }
+      header, .btn-toolbar, .dashboard, .tab-nav, .project-card, .no-print, #chartSection { display: none !important; }
+      #tab-print { display: block !important; }
+      .print-page { padding: 10mm; border: none; }
+      .print-header { text-align: center; margin-bottom: 20px; }
+      .print-header h2 { font-size: 18pt; margin-bottom: 6px; }
+      .print-meta { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 10pt; }
+      .print-table { width: 100%; border-collapse: collapse; margin-bottom: 25px; }
+      .print-table th, .print-table td { border: 1px solid #333 !important; padding: 8px 4px; font-size: 9.5pt; }
+      .print-sign { display: flex; justify-content: space-between; margin-top: 35px; }
+      .sign-box { border-top: 1px solid #333; width: 18%; text-align: center; padding-top: 6px; font-size: 10pt; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- 頂部列 -->
+  <header class="no-print">
+    <div class="brand">
+      <h1>📐 垂直度測量與傾斜率分析系統</h1>
+      <span class="badge">Pro 2.2</span>
+    </div>
+    <div class="btn-toolbar">
+      <input type="file" id="fileInput" accept=".csv" style="display:none" onchange="importCSV(event)">
+      <button onclick="document.getElementById('fileInput').click()">📂 匯入 CSV</button>
+      <button onclick="exportCSV()">📥 匯出成果 CSV</button>
+      <button onclick="addRow()">➕ 新增測點</button>
+      <button class="btn-primary" onclick="triggerPrint()">🖨️ 列印成果核驗表</button>
+    </div>
+  </header>
+
+  <!-- 工程與標準設定 -->
+  <div class="project-card no-print">
+    <div class="field-group">
+      <label>工程名稱</label>
+      <input type="text" id="p_name" value="大里區商業大樓新建工程" oninput="saveMeta()">
+    </div>
+    <div class="field-group">
+      <label>測量日期</label>
+      <input type="date" id="p_date" onchange="saveMeta()">
+    </div>
+    <div class="field-group">
+      <label>使用儀器</label>
+      <input type="text" id="p_instrument" value="Leica TS06 Plus 全站儀" oninput="saveMeta()">
+    </div>
+    <div class="field-group">
+      <label>警戒門檻 (1/N)</label>
+      <input type="number" id="p_warn_thresh" value="300" title="分母小於此值亮黃燈 (如 1/250 < 1/300)" onchange="renderAll()">
+    </div>
+    <div class="field-group">
+      <label>危險門檻 (1/N)</label>
+      <input type="number" id="p_danger_thresh" value="200" title="分母小於此值亮紅燈" onchange="renderAll()">
+    </div>
+  </div>
+
+  <!-- 數據概覽卡片 -->
+  <div class="dashboard no-print">
+    <div class="stat-card">
+      <div class="stat-title">總測點數</div>
+      <div class="stat-val" id="stat_total">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-title">最大水平傾斜值 (Δ)</div>
+      <div class="stat-val" id="stat_max_tilt">0.000 cm</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-title">最嚴苛傾斜率</div>
+      <div class="stat-val" id="stat_worst_ratio" style="color: var(--danger);">1/-</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-title">異常測點警示</div>
+      <div class="stat-val" id="stat_alert_count">0 點</div>
+    </div>
+  </div>
+
+  <!-- 頁籤導覽 -->
+  <div class="tab-nav no-print">
+    <button class="tab-link active" onclick="setTab('editor')">📝 觀測數據試算與分析</button>
+    <button class="tab-link" onclick="setTab('print')">📄 標準列印報表預覽</button>
+  </div>
+
+  <!-- 頁籤 1: 編輯與視覺化 -->
+  <div id="tab-editor" class="tab-panel active">
+    <!-- 大版面表格區 -->
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-title">測量觀測簿 (大字體舒適版)</div>
+        <span style="font-size:0.95rem; color:var(--text-muted);">單位：距離(M)、角度(度° 分' 秒")、傾斜(CM)</span>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2" style="width: 45px;">#</th>
+              <th rowspan="2" style="width: 90px;">測點名稱</th>
+              <th rowspan="2" style="width: 100px;">距離 (M)</th>
+              <th rowspan="2" style="width: 110px; background:#e0e7ff; color:#1e3a8a;">偏向 (輸入)</th>
+              <th colspan="3" class="th-h">H1 基準水平角</th>
+              <th colspan="3" class="th-v">V1 下端天頂距</th>
+              <th colspan="3" class="th-h">H2 頂端水平角</th>
+              <th colspan="3" class="th-v">V2 頂端天頂距</th>
+              <th class="th-res" style="width: 110px;">傾斜值 (cm)</th>
+              <th class="th-res" style="width: 110px;">高度 (m)</th>
+              <th class="th-res" style="width: 100px;">傾斜率</th>
+              <th class="th-res" style="width: 90px;">評估</th>
+              <th rowspan="2" style="width: 60px;">操作</th>
+            </tr>
+            <tr>
+              <!-- H1: 度(64px), 分(52px), 秒(52px) -->
+              <th class="th-h" style="width: 68px;">度</th>
+              <th class="th-h" style="width: 56px;">分</th>
+              <th class="th-h" style="width: 56px;">秒</th>
+              <!-- V1 -->
+              <th class="th-v" style="width: 68px;">度</th>
+              <th class="th-v" style="width: 56px;">分</th>
+              <th class="th-v" style="width: 56px;">秒</th>
+              <!-- H2 -->
+              <th class="th-h" style="width: 68px;">度</th>
+              <th class="th-h" style="width: 56px;">分</th>
+              <th class="th-h" style="width: 56px;">秒</th>
+              <!-- V2 -->
+              <th class="th-v" style="width: 68px;">度</th>
+              <th class="th-v" style="width: 56px;">分</th>
+              <th class="th-v" style="width: 56px;">秒</th>
+              <!-- Results -->
+              <th class="th-res">Δ</th>
+              <th class="th-res">H</th>
+              <th class="th-res">1/N</th>
+              <th class="th-res">狀態</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 下方圖表區 -->
+    <div class="section-card" id="chartSection">
+      <div class="section-head">
+        <div class="section-title">傾斜率趨勢圖 (值越小代表傾斜越嚴重)</div>
+      </div>
+      <div style="height: 320px;">
+        <canvas id="ratioChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 頁籤 2: 列印專用報表 -->
+  <div id="tab-print" class="tab-panel">
+    <div class="section-card print-page">
+      <div class="print-header">
+        <h2 id="pr_proj">大里區商業大樓新建工程</h2>
+        <h3>建築物垂直度 (傾斜度) 測量成果檢驗表</h3>
+      </div>
+      <div class="print-meta">
+        <div><strong>測量日期：</strong><span id="pr_date">2026-04-15</span></div>
+        <div><strong>儀器型號：</strong><span id="pr_inst">Leica TS06 Plus</span></div>
+        <div><strong>工程標準：</strong>警戒 1/<span id="pr_wth">300</span>，容許 1/<span id="pr_dth">200</span></div>
+      </div>
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th>編號</th>
+            <th>測點編號</th>
+            <th>水平距離 (M)</th>
+            <th>偏向</th>
+            <th>基準水平角 (H1)</th>
+            <th>頂端水平角 (H2)</th>
+            <th>水平角差 (ΔH)</th>
+            <th>下端天頂距 (V1)</th>
+            <th>頂端天頂距 (V2)</th>
+            <th>觀測高度 (M)</th>
+            <th>傾斜值 (CM)</th>
+            <th>傾斜率</th>
+            <th>判定結果</th>
+          </tr>
+        </thead>
+        <tbody id="printTableBody"></tbody>
+      </table>
+
+      <div class="print-sign">
+        <div class="sign-box">測量觀測員</div>
+        <div class="sign-box">計算整理員</div>
+        <div class="sign-box">工地工程師</div>
+        <div class="sign-box">主任技師</div>
+        <div class="sign-box">監造單位簽章</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 核心資料庫 (包含預設 4 組測點)
+  let surveyList = [
+    { id: 1, name: 'V1', dist: 6.328, dir: 'L', h1: [250, 22, 53], v1: [89, 40, 35], h2: [250, 16, 53], v2: [45, 50, 34] },
+    { id: 2, name: 'V2', dist: 8.577, dir: 'L', h1: [196, 21, 8],  v1: [74, 49, 16], h2: [196, 21, 3],  v2: [61, 7, 41] },
+    { id: 3, name: 'V16', dist: 15.665, dir: 'R', h1: [18, 53, 21],  v1: [77, 47, 3],  h2: [18, 54, 20],  v2: [73, 29, 20] },
+    { id: 4, name: 'V17', dist: 8.023, dir: 'L', h1: [61, 15, 43],  v1: [86, 22, 12], h2: [61, 11, 38],  v2: [69, 39, 50] }
+  ];
+
+  let chartInstance = null;
+
+  // 輔助函式：角度轉換
+  function dmsToDeg(d, m, s) {
+    return (Number(d)||0) + (Number(m)||0)/60 + (Number(s)||0)/3600;
+  }
+
+  function secToDms(totalSec) {
+    totalSec = Math.round(totalSec);
+    const d = Math.floor(totalSec / 3600);
+    const rem = totalSec % 3600;
+    const m = Math.floor(rem / 60);
+    const s = rem % 60;
+    return { d, m, s };
+  }
+
+  function fmtDMS(arr) {
+    return `${arr[0]}° ${String(arr[1]).padStart(2, '0')}' ${String(arr[2]).padStart(2, '0')}"`;
+  }
+
+  // 核心工程計算公式
+  function computeItem(item) {
+    const dist = parseFloat(item.dist) || 0;
+    if (dist <= 0) return { valid: false };
+
+    const h1 = dmsToDeg(...item.h1);
+    const h2 = dmsToDeg(...item.h2);
+    const v1 = dmsToDeg(...item.v1);
+    const v2 = dmsToDeg(...item.v2);
+
+    // 水平角差 ΔH
+    let rawDiff = (h2 - h1) * 3600;
+    let autoDir = '無';
+    if (Math.abs(rawDiff) > 0.5) {
+      autoDir = rawDiff > 0 ? '偏右' : '偏左';
+    }
+
+    let displayDir = '偏左';
+    if (item.dir === 'L') displayDir = '偏左';
+    else if (item.dir === 'R') displayDir = '偏右';
+    else if (item.dir === 'NONE') displayDir = '無';
+    else displayDir = autoDir;
+
+    const deltaSec = Math.abs(rawDiff);
+    const deltaDms = secToDms(deltaSec);
+    const deltaDeg = deltaSec / 3600;
+
+    // 傾斜值 (cm) = Dist * sin(ΔH) * 100
+    const tiltCm = dist * Math.sin(deltaDeg * Math.PI / 180) * 100;
+
+    // 觀測垂直高度 (m) = Dist * (cot(V2) - cot(V1))
+    const cotV1 = 1 / Math.tan(v1 * Math.PI / 180);
+    const cotV2 = 1 / Math.tan(v2 * Math.PI / 180);
+    const heightM = dist * (cotV2 - cotV1);
+
+    // 傾斜率 1/N
+    let ratioVal = 0;
+    let ratioStr = '0';
+    if (tiltCm > 0.001 && heightM > 0) {
+      ratioVal = Math.round(heightM / (tiltCm / 100));
+      ratioStr = `1/${ratioVal}`;
+    }
+
+    // 門檻判定
+    const warnThresh = parseInt(document.getElementById('p_warn_thresh').value) || 300;
+    const dangerThresh = parseInt(document.getElementById('p_danger_thresh').value) || 200;
+
+    let status = { text: '正常', class: 'status-ok' };
+    if (ratioVal > 0) {
+      if (ratioVal <= dangerThresh) {
+        status = { text: '危險', class: 'status-danger' };
+      } else if (ratioVal <= warnThresh) {
+        status = { text: '警戒', class: 'status-warn' };
+      }
+    }
+
+    return {
+      valid: true,
+      dirText: displayDir,
+      deltaDms,
+      tiltCm: tiltCm.toFixed(3),
+      heightM: heightM.toFixed(4),
+      ratioVal,
+      ratioStr,
+      status
+    };
+  }
+
+  // 渲染主輸入表格 (放大各輸入欄位)
+  function renderTable() {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+
+    surveyList.forEach((row, idx) => {
+      const res = computeItem(row);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${row.id}</strong></td>
+        <td><input class="tbl-input" style="width:80px;" value="${row.name}" onchange="updateRow(${idx}, 'name', this.value)"></td>
+        <td><input class="tbl-input" type="number" step="0.001" style="width:90px;" value="${row.dist}" onchange="updateRow(${idx}, 'dist', this.value)"></td>
+        
+        <!-- 偏向輸入下拉選單 -->
+        <td>
+          <select class="tbl-input" style="width:98px; font-weight:700; color:#1e40af;" onchange="updateRow(${idx}, 'dir', this.value)">
+            <option value="L" ${row.dir === 'L' ? 'selected' : ''}>偏左 (L)</option>
+            <option value="R" ${row.dir === 'R' ? 'selected' : ''}>偏右 (R)</option>
+            <option value="AUTO" ${row.dir === 'AUTO' ? 'selected' : ''}>自動判定</option>
+            <option value="NONE" ${row.dir === 'NONE' ? 'selected' : ''}>無</option>
+          </select>
+        </td>
+
+        <!-- H1: 度(64px), 分(52px), 秒(52px) -->
+        <td><input class="tbl-input" style="width:64px;" type="number" value="${row.h1[0]}" onchange="updateDms(${idx}, 'h1', 0, this.value)"></td>
+        <td><input class="tbl-input" style="width:52px;" type="number" value="${row.h1[1]}" onchange="updateDms(${idx}, 'h1', 1, this.value)"></td>
+        <td><input class="tbl-input" style="width:52px;" type="number" value="${row.h1[2]}" onchange="updateDms(${idx}, 'h1', 2, this.value)"></td>
+        
+        <!-- V1 -->
+        <td><input class="tbl-input" style="width:64px;" type="number" value="${row.v1[0]}" onchange="updateDms(${idx}, 'v1', 0, this.value)"></td>
+        <td><input class="tbl-input" style="width:52px;" type="number" value="${row.v1[1]}" onchange="updateDms(${idx}, 'v1', 1, this.value)"></td>
+        <td><input class="tbl-input" style="width:52px;" type="number" value="${row.v1[2]}" onchange="updateDms(${idx}, 'v1', 2, this.value)"></td>
+        
+        <!-- H2 -->
+        <td><input class="tbl-input" style="width:64px;" type="number" value="${row.h2[0]}" onchange="updateDms(${idx}, 'h2', 0, this.value)"></td>
+        <td><input class="tbl-input" style="width:52px;" type="number" value="${row.h2[1]}" onchange="updateDms(${idx}, 'h2', 1, this.value)"></td>
+        <td><input class="tbl-input" style="width:52px;" type="number" value="${row.h2[2]}" onchange="updateDms(${idx}, 'h2', 2, this.value)"></td>
+        
+        <!-- V2 -->
+        <td><input class="tbl-input" style="width:64px;" type="number" value="${row.v2[0]}" onchange="updateDms(${idx}, 'v2', 0, this.value)"></td>
+        <td><input class="tbl-input" style="width:52px;" type="number" value="${row.v2[1]}" onchange="updateDms(${idx}, 'v2', 1, this.value)"></td>
+        <td><input class="tbl-input" style="width:52px;" type="number" value="${row.v2[2]}" onchange="updateDms(${idx}, 'v2', 2, this.value)"></td>
+
+        <!-- 計算成果 -->
+        <td style="font-weight:700; font-size:1.05rem; color:var(--accent);">${res.valid ? res.tiltCm : '-'}</td>
+        <td style="font-weight:600;">${res.valid ? res.heightM : '-'}</td>
+        <td style="font-weight:700; font-size:1.05rem;">${res.valid ? res.ratioStr : '-'}</td>
+        <td>${res.valid ? `<span class="status-pill ${res.status.class}">${res.status.text}</span>` : '-'}</td>
+        <td>
+          <button style="padding: 4px 10px; color: var(--danger); font-size:0.9rem;" onclick="deleteRow(${idx})">✕</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // 渲染列印表格
+  function renderPrintTable() {
+    const tbody = document.getElementById('printTableBody');
+    tbody.innerHTML = '';
+
+    surveyList.forEach(row => {
+      const res = computeItem(row);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${row.id}</td>
+        <td><strong>${row.name}</strong></td>
+        <td>${row.dist}</td>
+        <td><strong>${res.valid ? res.dirText : '-'}</strong></td>
+        <td>${fmtDMS(row.h1)}</td>
+        <td>${fmtDMS(row.h2)}</td>
+        <td>${res.valid ? `${res.deltaDms.d}°${res.deltaDms.m}'${res.deltaDms.s}"` : '-'}</td>
+        <td>${fmtDMS(row.v1)}</td>
+        <td>${fmtDMS(row.v2)}</td>
+        <td>${res.valid ? res.heightM : '-'}</td>
+        <td><strong>${res.valid ? res.tiltCm : '-'}</strong></td>
+        <td><strong>${res.valid ? res.ratioStr : '-'}</strong></td>
+        <td>${res.valid ? res.status.text : '-'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('pr_proj').innerText = document.getElementById('p_name').value;
+    document.getElementById('pr_date').innerText = document.getElementById('p_date').value;
+    document.getElementById('pr_inst').innerText = document.getElementById('p_instrument').value;
+    document.getElementById('pr_wth').innerText = document.getElementById('p_warn_thresh').value;
+    document.getElementById('pr_dth').innerText = document.getElementById('p_danger_thresh').value;
+  }
+
+  // 更新統計與圖表
+  function updateStatsAndChart() {
+    document.getElementById('stat_total').innerText = surveyList.length;
+
+    let maxTilt = 0;
+    let worstRatio = Infinity;
+    let worstStr = '無';
+    let alertCount = 0;
+
+    const names = [];
+    const ratios = [];
+    const colors = [];
+
+    const warnThresh = parseInt(document.getElementById('p_warn_thresh').value) || 300;
+    const dangerThresh = parseInt(document.getElementById('p_danger_thresh').value) || 200;
+
+    surveyList.forEach(row => {
+      const res = computeItem(row);
+      if (res.valid) {
+        const t = parseFloat(res.tiltCm);
+        if (t > maxTilt) maxTilt = t;
+        if (res.ratioVal > 0 && res.ratioVal < worstRatio) {
+          worstRatio = res.ratioVal;
+          worstStr = res.ratioStr;
+        }
+        if (res.ratioVal > 0 && res.ratioVal <= warnThresh) {
+          alertCount++;
+        }
+
+        names.push(row.name);
+        ratios.push(res.ratioVal);
+        colors.push(res.ratioVal <= dangerThresh ? '#ef4444' : (res.ratioVal <= warnThresh ? '#f59e0b' : '#3b82f6'));
+      }
+    });
+
+    document.getElementById('stat_max_tilt').innerText = `${maxTilt.toFixed(3)} cm`;
+    document.getElementById('stat_worst_ratio').innerText = worstStr;
+    document.getElementById('stat_alert_count').innerText = `${alertCount} 點`;
+
+    // 繪製圖表
+    const ctx = document.getElementById('ratioChart').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+
+    chartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: names,
+        datasets: [{
+          label: '傾斜率分母 N (值越小代表傾斜越嚴重)',
+          data: ratios,
+          backgroundColor: colors,
+          borderRadius: 6,
+          barThickness: 40
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: {
+            title: { display: true, text: '分母比值 (1/N)' },
+            beginAtZero: true
+          }
+        }
+      }
+    });
+  }
+
+  // 統一渲染
+  function renderAll() {
+    renderTable();
+    renderPrintTable();
+    updateStatsAndChart();
+  }
+
+  // 資料修改介面
+  function updateRow(idx, field, val) {
+    surveyList[idx][field] = field === 'dist' ? parseFloat(val) : val;
+    renderAll();
+  }
+
+  function updateDms(idx, field, dmsIdx, val) {
+    surveyList[idx][field][dmsIdx] = parseInt(val) || 0;
+    renderAll();
+  }
+
+  function addRow() {
+    const nextId = surveyList.length > 0 ? Math.max(...surveyList.map(d => d.id)) + 1 : 1;
+    surveyList.push({
+      id: nextId,
+      name: `V${nextId}`,
+      dist: 10.0,
+      dir: 'L',
+      h1: [0, 0, 0],
+      v1: [90, 0, 0],
+      h2: [0, 0, 0],
+      v2: [45, 0, 0]
+    });
+    renderAll();
+  }
+
+  function deleteRow(idx) {
+    if (confirm(`確定要刪除測點 ${surveyList[idx].name} 嗎？`)) {
+      surveyList.splice(idx, 1);
+      renderAll();
+    }
+  }
+
+  function setTab(tab) {
+    document.querySelectorAll('.tab-link').forEach(l => l.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+
+    if (tab === 'editor') {
+      document.querySelectorAll('.tab-link')[0].classList.add('active');
+      document.getElementById('tab-editor').classList.add('active');
+    } else {
+      document.querySelectorAll('.tab-link')[1].classList.add('active');
+      document.getElementById('tab-print').classList.add('active');
+    }
+  }
+
+  function triggerPrint() {
+    setTab('print');
+    setTimeout(() => { window.print(); }, 150);
+  }
+
+  // CSV 匯出
+  function exportCSV() {
+    let csv = '\uFEFF編號,測點,距離(M),偏向,H1_度,H1_分,H1_秒,V1_度,V1_分,V1_秒,H2_度,H2_分,H2_秒,V2_度,V2_分,V2_秒,傾斜值(cm),高度(m),傾斜率,判定\n';
+    surveyList.forEach(r => {
+      const res = computeItem(r);
+      csv += `${r.id},${r.name},${r.dist},${r.dir},${r.h1[0]},${r.h1[1]},${r.h1[2]},${r.v1[0]},${r.v1[1]},${r.v1[2]},${r.h2[0]},${r.h2[1]},${r.h2[2]},${r.v2[0]},${r.v2[1]},${r.v2[2]},${res.tiltCm||0},${res.heightM||0},${res.ratioStr||''},${res.status?.text||''}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `垂直測量成果_${document.getElementById('p_date').value || '最新'}.csv`;
+    link.click();
+  }
+
+  // CSV 匯入
+  function importCSV(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: function(results) {
+        const parsed = [];
+        results.data.forEach((row, i) => {
+          let dirVal = (row['偏向'] || 'L').trim().toUpperCase();
+          if (dirVal.includes('右') || dirVal === 'R') dirVal = 'R';
+          else if (dirVal.includes('左') || dirVal === 'L') dirVal = 'L';
+          else if (dirVal === 'AUTO' || dirVal.includes('自')) dirVal = 'AUTO';
+          else dirVal = 'NONE';
+
+          parsed.push({
+            id: parseInt(row['編號']) || (i + 1),
+            name: row['測點'] || `V${i+1}`,
+            dist: parseFloat(row['距離(M)']) || 10,
+            dir: dirVal,
+            h1: [parseInt(row['H1_度'])||0, parseInt(row['H1_分'])||0, parseInt(row['H1_秒'])||0],
+            v1: [parseInt(row['V1_度'])||90, parseInt(row['V1_分'])||0, parseInt(row['V1_秒'])||0],
+            h2: [parseInt(row['H2_度'])||0, parseInt(row['H2_分'])||0, parseInt(row['H2_秒'])||0],
+            v2: [parseInt(row['V2_度'])||45, parseInt(row['V2_分'])||0, parseInt(row['V2_秒'])||0],
+          });
+        });
+        if (parsed.length > 0) {
+          surveyList = parsed;
+          renderAll();
+          alert(`成功匯入 ${parsed.length} 筆測量數據！`);
+        }
+      }
+    });
+  }
+
+  function saveMeta() {
+    renderPrintTable();
+  }
+
+  // 初始化預設值
+  document.getElementById('p_date').value = new Date().toISOString().slice(0, 10);
+  renderAll();
+</script>
+
+</body>
+</html>
